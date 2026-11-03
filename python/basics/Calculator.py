@@ -18,7 +18,6 @@ elif operator == '%':
     result = first % second
 else:
     operator = input("Enter valid operator (+, -, *, /, %): ")
-
 print("Result: ", result)
 
 

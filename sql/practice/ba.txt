@@ -1,0 +1,52 @@
+1.
+SELECT emp_id, name FROM Employees
+WHERE salary > SELECT AVG(salary) FROM Employees
+
+2.
+WITH cte AS (
+SELECT department_id, avg(salary) FROM Employees
+GROUP BY department_id
+)
+
+SELECT name FROM Employees
+INNER JOIN 
+
+
+SELECT emp_id, name, salary FROM Employees e
+WHERE salary > (SELECT AVG(salary) FROM Employee
+		WHERE deptartment_id = e.department_id) 
+
+SELECT emp_id, name, salary FROM Employees e
+WHERE salary = (SELECT MAX(salary) FROM Employee
+		WHERE department_id = e.department_id
+
+SELECT emp_id, name, hire_date FROM Employees e
+WHERE hire_date < (SELECT AVG(hire_date) FROM Employees WHERE department_id = e.department_id)
+
+SELECT name FROM Employee e
+WHERE salary > (SELECT AVG(salary) FROM Employees 
+			WHERE EXTRACT(YEAR FROM hire_date) = EXTRACT(YEAR FROM e.hire_date)) 
+
+SELECT name FROM Employees e
+WHERE salary > (SELECT AVG(salary) FROM Employees 
+			WHERE (EXTRACT(YEAR FROM hire_date) = EXTRACT(YEAR FROM e.hire_date)) AND (department_id = e.department_id)) 
+
+
+SELECT name FROM Employees e
+WHERE EXISTS (SELECT department_id FROM Employees WHERE salary > 70000 AND emp_id != e.emp_id AND (department_id = e.department_id )
+
+
+
+
+
+SELECT name FROM Employees e1
+WHERE NOT EXISTS (SELECT 1 FROM Employees e2 WHERE e2.emp_id != e1.emp_name AND salary > 60000 AND e1.department_id = e2.department_id) 
+
+
+SELECT name, salary, (SELECT AVG(salary) FROM Employees e1 WHERE department_id = e.department_id) AS dept_avg_salary FROM Employees e
+
+
+SELECT * FROM (SELECT deartment_id, AVG(salary) AS avg_sal FROM Employee
+GROUP BY department_id)
+WHERE avg_salary > (SELECT AVG(salary) FROM Employees)
+

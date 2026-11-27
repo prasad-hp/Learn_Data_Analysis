@@ -1,0 +1,114 @@
+total = 0
+
+for i in sales:
+	total = i + total
+
+avg = total/len(sales)
+
+max = sales[0]
+
+for i in sales:
+	if sales[i] > max:
+		max = sales[i]
+
+print(max)
+
+count = 0
+
+for i in sales:
+	if i > 15000:
+		count = count + 1
+
+print(count)
+
+total sales
+
+total= 0
+
+for i in sales:
+	total = i + total
+
+print(total)
+
+average sales
+
+print(round(total/len(sales), 2))
+
+highest sales
+
+highest = 0
+
+for i in sales:
+	if i > highest:
+		highest = i
+
+print(highest)
+
+lowest sales
+
+lowest = 0
+
+for i in sales:
+	if i < lowest:
+		lowest = i
+print(lowest)
+
+
+total= 0
+
+for i in sales:
+	total = i + total
+
+print(total)
+
+average sales
+
+avg_sale = round(total/len(sales), 2)
+counter = 0
+for i in sales:
+	if i > avg_sale:
+		counter = counter + 1
+
+print(f"no of days higher than avg sales {counter})
+
+
+high_sales = []
+low_sales = []
+
+for i in sales:
+	if i < 15000
+		low_sales.append(i)
+	else: high_sales.append(i)
+print(high_sales = []
+low_sales = [])
+
+new_list = []
+
+for i in sales:
+	if i > 10000 and i < 25000:
+		new_list.append(i)
+
+print(new_list)
+
+total = 0
+for k, v in sales.items():
+	if v > 20000:
+		total = total + v
+print(total)
+
+count = 0
+
+for k, v in sales.items():
+	if v < 20000:
+		count = count + 1
+
+print(count)
+
+new_dict = {}
+
+for k, v in sales.items():
+	if v > 20000:
+		new_dict[k] = v
+print(new_dict)
+
+

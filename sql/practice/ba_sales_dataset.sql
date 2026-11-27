@@ -355,7 +355,7 @@ WITH cte AS (
 	SELECT *, LAG(mon) OVER (PARTITION BY customer_id ORDER BY mon) AS prev, LAG(mon, 2) OVER (PARTITION BY customer_id ORDER BY mon) AS prev2 FROM cte
 )
 
-SELECT customer_id FROM cte2
+SELECT DISTINCT(customer_id) FROM cte2
 WHERE prev2 = mon - INTERVAL '2 MONTH' AND prev = mon - INTERVAL '1 MONTH'
 
 

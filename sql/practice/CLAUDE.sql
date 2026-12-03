@@ -3856,7 +3856,208 @@ Why does LEFT JOIN followed by WHERE order_status = 'Delivered' behave like an i
 Why would MAPE and WMAPE disagree on this data?
 A store has high revenue but many zero-closing-stock weeks. What would you check?
 How would you check that your revenue total is right? (Reconcile against another route, check duplicates from joins, and confirm the row count of order_items.)
-Habit to practise: say the grain first ("one row per store"), then the filters, then the joins, then the calculation.
+Habit to practise: say the grain first ("one row per store"), then the filters, then the joins, then the calculation.'
+
+--
+# SQL Fundamentals Practice (Product-Company Style)
+--
+
+**Dataset:** the same one you already loaded from `sql_practice_dataset.sql` (PostgreSQL). Nothing new to set up. If you need it again, run that file once.
+
+**Tables used:** `stores`, `products`, `customers`, `orders`, `order_items`, `inventory_weekly`, `employees`, `departments`.
+
+**Revenue** (only in a few questions) = `quantity * unit_price * (1 - COALESCE(discount_pct, 0) / 100)`, Delivered orders only.
+
+## What this round tests
+
+A single technical conversation with a manager usually checks whether you understand the fundamentals, not whether you can solve puzzles. Expect simple queries, and expect the follow-up "why?". For every question below, practise saying:
+
+1. what one row of the result represents,
+2. which tables you need and how they join,
+3. any filter or NULL you had to think about.
+
+---
+
+## Level 1: Reading data (SELECT, WHERE, ORDER BY, LIMIT)
+
+1. Show all columns and rows from `stores`. How many stores are there?;
+
+SELECT * FROM stores;
+
+SELECT COUNT(store_id) FROM stores;
+
+2. List the name and city of customers who live in Bengaluru. How many are there?;
+
+SELECT COUNT(*) FROM customers
+WHERE city = 'Bengaluru';
+
+3. Show products with an `mrp` above 1500, most expensive first;
+
+SELECT * FROM products
+WHERE mrp > 1500
+ORDER BY mrp DESC;
+
+4. List the distinct cities in `customers`. What do you notice about NULL?;
+
+SELECT DISTINCT(city) FROM customers;
+
+5. How many orders were placed in March 2025? (use `BETWEEN`);
+
+SELECT COUNT(*) FROM orders
+WHERE order_date BETWEEN '2025-03-01'::DATE AND '2025-03-31'::DATE;
 
 
+6. Find products whose name contains the word "Shirt" (`LIKE`).
+
+SELECT * FROM products
+WHERE product_name LIKE '%Shirt%';
+
+7. Find customers whose city is not recorded. (Why does `city = NULL` not work?)
+
+SELECT * FROM customers
+WHERE city IS NULL;
+
+8. Count orders paid by UPI or Card (`IN`).
+
+SELECT * FROM orders
+WHERE payment_method = 'Card' OR payment_method = 'UPI';
+
+9. Show the 5 cheapest products.
+
+SELECT * FROM products
+ORDER BY mrp ASC
+LIMIT 5;
+
+10. Count orders that are not Delivered.
+
+SELECT COUNT(*) FROM orders
+WHERE order_status != 'Delivered';
+
+## Level 2: Summarising (COUNT, SUM, AVG, GROUP BY, HAVING)
+
+11. How many rows are in `orders`, `customers` and `products`?
+
+SELECT COUNT(*) FROM orders;
+
+
+SELECT COUNT(*) FROM customers;
+
+
+SELECT COUNT(*) FROM products;
+
+
+12. Count orders by status, most common first.
+
+SELECT order_status, COUNT(*) FROM orders
+GROUP BY order_status
+ORDER BY COUNT(*) DESC;
+
+13. Count customers by city. Does the NULL city appear?
+
+SELECT city, COUNT(*) FROM customers
+GROUP BY city;
+
+14. For each category: the cheapest, most expensive, and average `mrp`.
+
+SELECT * FROM products;
+
+WITH cte1 AS (
+	SELECT category, MAX(mrp), (CASE WHEN mrp != 0 THEN 'Most Expensive' END) AS 'Type' FROM products
+	GROUP BY category
+), cte2 AS (
+	SELECT category, AVG(mrp), (CASE WHEN mrp != 0 THEN 'Avg Price' END) AS 'Type' FROM products
+	GROUP BY category	
+), cte3 AS (
+	SELECT category, AVG(mrp), (CASE WHEN mrp != 0 THEN 'Most Expensive' END) AS 'Type' FROM products
+	GROUP BY category
+);
+
+
+SELECT category, MAX(mrp), (CASE WHEN category IS NOT NULL THEN 'Most Expensive' END) AS Category FROM products
+GROUP BY category
+UNION ALL
+SELECT category, AVG(mrp), (CASE WHEN category IS NOT NULL THEN 'Avg Price' END) AS Category FROM products
+GROUP BY category	
+UNION ALL
+SELECT category, AVG(mrp), (CASE WHEN category IS NOT NULL THEN 'Most Expensive' END) AS Category FROM products
+GROUP BY category;
+
+15. Total quantity sold per product (all orders). Show the top 3.
+
+SELECT product_id, COUNT(quantity) AS Total_Qty_Sold FROM order_items
+GROUP BY product_id;
+
+16. Which categories have more than 2 products? (`HAVING`)
+
+SELECT category, COUNT(product_id) FROM products
+GROUP BY category
+HAVING COUNT(product_id) > 2;
+
+17. Count orders per payment method, highest first.
+
+SELECT payment_method, COUNT(order_id) FROM orders
+GROUP BY payment_method
+ORDER BY COUNT(order_id) DESC;
+
+18. Total `units_sold` per store from `inventory_weekly`.
+
+SELECT store_id, SUM(units_sold) FROM inventory_weekly
+GROUP BY store_id;
+
+19. Number of employees and average salary per department.
+
+SELECT dept_id, AVG(salary) FROM employees
+GROUP BY dept_id;
+
+20. How many different customers have placed an order? (`COUNT(DISTINCT ...)`: why not `COUNT(*)`?)
+
+SELECT COUNT(DISTINCT(customer_id)) FROM orders;
+
+## Level 3: Combining tables (JOIN)
+
+21. Show `order_id`, customer name and order date for every order. Which customer placed order 1?
+22. List customers who have never placed an order. (How many?)
+23. Show the number of orders per store name. Does every store appear? Why or why not?
+24. Show the product name and quantity for each item in order 1.
+25. Total net revenue per store (Delivered orders only), highest first.
+26. Show the number of orders for every customer, including customers with zero orders. (`LEFT JOIN`: why `COUNT(o.order_id)` and not `COUNT(*)`?)
+27. Show each employee with their department name. Then show each employee with their manager's name (self join). Who is missing and why?
+28. How many orders contain more than one item?
+29. Total net revenue per product category (Delivered only).
+30. Which stores have never had an order?
+
+## Level 4: Simple logic (subquery, CASE, dates, DML)
+
+31. Find products priced above the average `mrp` (subquery).
+32. Find customers who placed more than 10 orders.
+33. Label products as Budget (mrp under 800), Mid (800 to 1999) or Premium (2000 and above) with `CASE`. Count products in each label.
+34. Count orders per month. (Month number is fine.)
+35. Find the date of customer 1's most recent order.
+36. Who has the highest salary? What is the second highest salary?
+37. Find the top 3 customers by number of orders. (What happens if two customers tie?)
+38. Find customers who share the same email address.
+39. **Write only (don't run on your real data):**
+    - (a) Insert a new store with id 9.
+    - (b) Update store 8's grade to 'B'.
+    - (c) Delete one specific order item. Why should you check with a `SELECT` using the same `WHERE` first?
+40. **Optional, basic window functions:**
+    - (a) Rank products by `mrp` within each category (`RANK() OVER (PARTITION BY ...)`).
+    - (b) Show each customer's latest order using `ROW_NUMBER()`.
+
+---
+
+## Explain-in-one-line questions (very likely asked)
+
+- `WHERE` vs `HAVING`?
+- `INNER JOIN` vs `LEFT JOIN`?
+- `COUNT(*)` vs `COUNT(column)` vs `COUNT(DISTINCT column)`?
+- Primary key vs foreign key?
+- `UNION` vs `UNION ALL`?
+- `DELETE` vs `TRUNCATE` vs `DROP`?
+- What does NULL mean, and how do you test for it?
+- In what order does SQL run a query?
+- Why does a `LEFT JOIN` followed by `WHERE right_table.column = ...` act like an inner join?
+- What is an index and why do we use one?
+
+**Suggested pace:** Level 1 and 2 should take about 2 to 3 minutes each, Level 3 about 5 minutes each, and Level 4 about 5 to 7 minutes each. Total: about 3 hours. If you're short on time, do 4, 7, 12, 16, 20, 22, 23, 25, 26, 30, 31, 33, 36 and 37 first.'
 

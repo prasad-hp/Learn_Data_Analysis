@@ -4015,34 +4015,167 @@ SELECT COUNT(DISTINCT(customer_id)) FROM orders;
 
 ## Level 3: Combining tables (JOIN)
 
-21. Show `order_id`, customer name and order date for every order. Which customer placed order 1?
+21. Show `order_id`, customer name and order date for every order. Which customer placed order 1?;
+
+SELECT order_id, customer_name, order_date FROM orders
+INNER JOIN customers ON customers.customer_id = orders.customer_id;
+
+SELECT order_id, customer_name, order_date FROM orders
+INNER JOIN customers ON customers.customer_id = orders.customer_id
+WHERE order_id = 1;
+
+
 22. List customers who have never placed an order. (How many?)
+
+SELECT customer_name FROM customers c
+LEFT JOIN orders AS o ON o.customer_id = c.customer_id
+WHERE order_id IS NULL;
+
+
 23. Show the number of orders per store name. Does every store appear? Why or why not?
+
+SELECT store_id, COUNT(*) FROM orders
+GROUP BY store_id;
+
+SELECT s.store_id FROM orders o
+RIGHT JOIN stores AS s ON s.store_id = o.store_id
+WHERE order_id IS NULL;
+
+
 24. Show the product name and quantity for each item in order 1.
+
+SELECT product_name, quantity FROM order_items oi
+INNER JOIN products AS p ON p.product_id = oi.product_id
+WHERE order_id = 1;
+
 25. Total net revenue per store (Delivered orders only), highest first.
+
+SELECT store_id, SUM(ROUND((quantity * unit_price * (100 - discount_pct)/100), 2)) AS revenue FROM orders o
+INNER JOIN order_items AS oi ON oi.order_id = o.order_id
+GROUP BY store_id
+ORDER BY revenue DESC;
+
+SELECT * FROM order_items;
+
 26. Show the number of orders for every customer, including customers with zero orders. (`LEFT JOIN`: why `COUNT(o.order_id)` and not `COUNT(*)`?)
-27. Show each employee with their department name. Then show each employee with their manager's name (self join). Who is missing and why?
+
+SELECT c.customer_id, COUNT(order_id) FROM customers c
+LEFT JOIN orders AS o ON o.customer_id = c.customer_id
+GROUP BY o.customer_id, c.customer_id
+ORDER BY COUNT(order_id);
+
+
+27. Show each employee with their department name. Then show each employee with their managers name (self join). Who is missing and why?
+
+SELECT * FROM employees;
+
+SELECT e.emp_name, dept_name, e1.emp_name FROM employees e
+INNER JOIN departments AS d ON d.dept_id = e.dept_id 
+INNER JOIN employees AS e1 ON e.manager_id = e1.emp_id
+
 28. How many orders contain more than one item?
+
+SELECT order_id, COUNT(item_id) FROM order_items
+GROUP BY order_id
+HAVING COUNT(item_id) > 1
+ORDER BY order_id;
+
 29. Total net revenue per product category (Delivered only).
+
+SELECT category, SUM(ROUND((quantity * unit_price * (100-discount_pct)/100), 2)) FROM products p
+INNER JOIN order_items AS oi ON oi.product_id = p.product_id
+INNER JOIN orders AS o ON o.order_id = oi.order_id 
+WHERE order_status = 'Delivered'
+GROUP BY category;
+
 30. Which stores have never had an order?
+
+
+
 
 ## Level 4: Simple logic (subquery, CASE, dates, DML)
 
 31. Find products priced above the average `mrp` (subquery).
+
+SELECT * FROM products
+WHERE mrp > (SELECT AVG(mrp) FROM products);
+
 32. Find customers who placed more than 10 orders.
+
+SELECT customer_id, COUNT(order_id) FROM orders
+GROUP BY customer_id
+HAVING COUNT(order_id) > 10
+ORDER BY customer_id;
+
 33. Label products as Budget (mrp under 800), Mid (800 to 1999) or Premium (2000 and above) with `CASE`. Count products in each label.
+
+SELECT *, 
+	(CASE
+		WHEN mrp < 800 THEN 'Budget'
+		WHEN mrp >= 800 AND mrp < 2000 THEN 'Mid'
+		WHEN mrp > 2000 THEN 'Premium' 
+	END) AS Labels
+	FROM products;
+
 34. Count orders per month. (Month number is fine.)
-35. Find the date of customer 1's most recent order.
+
+SELECT EXTRACT(MONTH FROM order_date) AS month_num, TO_CHAR(order_date, 'MONTH') AS mon_name, COUNT(order_id) FROM orders
+GROUP BY EXTRACT(MONTH FROM order_date), TO_CHAR( order_date, 'MONTH')
+ORDER BY month_num;
+
+35. Find the date of customer 1s most recent order.
+
+SELECT customer_id, order_date FROM orders
+WHERE customer_id = 1
+ORDER BY order_date DESC
+LIMIT 1;
+
 36. Who has the highest salary? What is the second highest salary?
+
+SELECT * FROM employees
+WHERE salary = (SELECT MAX(salary) FROM employees)
+
+SELECT * FROM employees
+WHERE salary <(SELECT MAX(salary) FROM employees)
+ORDER BY salary DESC
+LIMIT 1;
+
+
 37. Find the top 3 customers by number of orders. (What happens if two customers tie?)
+
+SELECT customer_id, COUNT(order_id) AS no_of_orders, DENSE_RANK() OVER (ORDER BY COUNT(order_id) DESC) FROM orders
+GROUP BY customer_id
+ORDER BY COUNT(order_id) DESC;
+
 38. Find customers who share the same email address.
+
+SELECT c2.customer_id, c1.email FROM customers c1
+INNER JOIN customers AS c2 ON c1.email = c2.email
+GROUP BY c1.email, c2.customer_id
+HAVING COUNT(c1.email) > 1
+ORDER BY c1.email;
+
+SELECT * FROM customers
+
 39. **Write only (don't run on your real data):**
     - (a) Insert a new store with id 9.
     - (b) Update store 8's grade to 'B'.
     - (c) Delete one specific order item. Why should you check with a `SELECT` using the same `WHERE` first?
 40. **Optional, basic window functions:**
+
     - (a) Rank products by `mrp` within each category (`RANK() OVER (PARTITION BY ...)`).
-    - (b) Show each customer's latest order using `ROW_NUMBER()`.
+
+SELECT *, RANK() OVER (PARTITION BY category ORDER BY mrp DESC) AS rank_by_mrp FROM products
+ORDER BY category, rank_by_mrp;
+
+	
+    - (b) Show each customers latest order using `ROW_NUMBER().
+
+WITH cte AS (
+	SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC) order_rank FROM orders
+)
+SELECT * FROM cte
+WHERE order_rank = 1;
 
 ---
 
